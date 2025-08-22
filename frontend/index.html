@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Flowbite CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css"
+      rel="stylesheet"
+    />
+    <!-- Axios CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.4.0/dist/axios.min.js"></script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .fade-in {
+        animation: fadeIn 0.5s ease-in;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .sidebar {
+        transition: transform 0.3s ease-in-out;
+      }
+      .sidebar-closed {
+        transform: translateX(-100%);
+      }
+      .post-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+      }
+      .post-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      }
+      .loading-spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #3b82f6;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        animation: spin 1s linear infinite;
+        margin: auto;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div class="flex">
+      <!-- Sidebar -->
+      <aside
+        id="sidebar"
+        class="fixed top-0 left-0 h-full w-64 bg-white shadow-lg p-4 sidebar"
+      >
+        <div class="flex items-center mb-6">
+          <img
+            src="https://source.unsplash.com/40x40/?blog"
+            alt="Blog Logo"
+            class="mr-2 rounded-full"
+          />
+          <h1 class="text-xl font-bold text-gray-800">Blog App</h1>
+        </div>
+        <nav id="nav" class="space-y-2">
+          <button
+            id="nav-posts"
+            class="w-full text-left py-2 px-4 rounded-md hover:bg-blue-50 text-gray-700 hidden"
+          >
+            <i class="fas fa-blog mr-2"></i>Posts
+          </button>
+          <button
+            id="nav-create"
+            class="w-full text-left py-2 px-4 rounded-md hover:bg-blue-50 text-gray-700 hidden"
+          >
+            <i class="fas fa-plus mr-2"></i>Create Post
+          </button>
+          <button
+            id="nav-logout"
+            class="w-full text-left py-2 px-4 rounded-md hover:bg-blue-50 text-gray-700 hidden"
+          >
+            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+          </button>
+          <button
+            id="nav-login"
+            class="w-full text-left py-2 px-4 rounded-md hover:bg-blue-50 text-gray-700"
+          >
+            <i class="fas fa-sign-in-alt mr-2"></i>Login
+          </button>
+          <button
+            id="nav-register"
+            class="w-full text-left py-2 px-4 rounded-md hover:bg-blue-50 text-gray-700"
+          >
+            <i class="fas fa-user-plus mr-2"></i>Register
+          </button>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-6 ml-0 md:ml-64 transition-all duration-300">
+        <!-- Mobile Menu Button -->
+        <button
+          id="menu-toggle"
+          class="md:hidden fixed top-4 left-4 z-50 p-2 bg-blue-600 text-white rounded-md"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+
+        <!-- Message Display -->
+        <div
+          id="message"
+          class="p-4 mb-6 rounded-lg shadow-md hidden transition-all duration-300"
+        ></div>
+
+        <!-- Register Form -->
+        <div
+          id="register-page"
+          class="bg-white p-8 rounded-xl shadow-lg fade-in max-w-2xl mx-auto hidden"
+        >
+          <h2 class="text-2xl font-semibold mb-6 text-gray-800">
+            Create Account
+          </h2>
+          <form id="register-form" class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Username</label
+              >
+              <input
+                type="text"
+                id="register-username"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Password</label
+              >
+              <input
+                type="password"
+                id="register-password"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Register
+            </button>
+          </form>
+        </div>
+
+        <!-- Login Form -->
+        <div
+          id="login-page"
+          class="bg-white p-8 rounded-xl shadow-lg fade-in max-w-2xl mx-auto"
+        >
+          <h2 class="text-2xl font-semibold mb-6 text-gray-800">
+            Welcome Back
+          </h2>
+          <form id="login-form" class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Username</label
+              >
+              <input
+                type="text"
+                id="login-username"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Password</label
+              >
+              <input
+                type="password"
+                id="login-password"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Login
+            </button>
+          </form>
+        </div>
+
+        <!-- Posts List -->
+        <div id="posts-page" class="fade-in hidden">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-semibold text-gray-800">Latest Posts</h2>
+            <div id="loading" class="hidden loading-spinner"></div>
+          </div>
+          <div
+            id="posts-list"
+            class="grid grid-cols-1 md:grid-cols-2 gap-6"
+          ></div>
+        </div>
+
+        <!-- Post Form (Create/Edit) -->
+        <div
+          id="post-form-page"
+          class="bg-white p-8 rounded-xl shadow-lg fade-in max-w-2xl mx-auto hidden"
+        >
+          <h2
+            id="post-form-title"
+            class="text-2xl font-semibold mb-6 text-gray-800"
+          ></h2>
+          <form id="post-form" class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Title</label
+              >
+              <input
+                type="text"
+                id="post-title"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Content</label
+              >
+              <textarea
+                id="post-content"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                rows="6"
+                required
+              ></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Author</label
+              >
+              <input
+                type="text"
+                id="post-author"
+                class="mt-1 p-3 w-full border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Save Post
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // State
+      let token = localStorage.getItem("token") || "";
+      let currentPost = null;
+
+      // DOM Elements
+      const pages = {
+        login: document.getElementById("login-page"),
+        register: document.getElementById("register-page"),
+        posts: document.getElementById("posts-page"),
+        postForm: document.getElementById("post-form-page"),
+      };
+      const nav = {
+        login: document.getElementById("nav-login"),
+        register: document.getElementById("nav-register"),
+        posts: document.getElementById("nav-posts"),
+        create: document.getElementById("nav-create"),
+        logout: document.getElementById("nav-logout"),
+      };
+      const messageDiv = document.getElementById("message");
+      const postsList = document.getElementById("posts-list");
+      const postForm = document.getElementById("post-form");
+      const postFormTitle = document.getElementById("post-form-title");
+      const postTitle = document.getElementById("post-title");
+      const postContent = document.getElementById("post-content");
+      const postAuthor = document.getElementById("post-author");
+      const sidebar = document.getElementById("sidebar");
+      const menuToggle = document.getElementById("menu-toggle");
+      const loading = document.getElementById("loading");
+
+      // Mobile Menu Toggle
+      menuToggle.addEventListener("click", () => {
+        sidebar.classList.toggle("sidebar-closed");
+      });
+
+      // Show/Hide Pages
+      function showPage(page) {
+        Object.values(pages).forEach((p) => p.classList.add("hidden"));
+        pages[page].classList.remove("hidden");
+        messageDiv.classList.add("hidden");
+        nav.login.classList.toggle("hidden", token);
+        nav.register.classList.toggle("hidden", token);
+        nav.posts.classList.toggle("hidden", !token);
+        nav.create.classList.toggle("hidden", !token);
+        nav.logout.classList.toggle("hidden", !token);
+        sidebar.classList.add("sidebar-closed"); // Close sidebar on mobile after navigation
+      }
+
+      // Display Message
+      function showMessage(text, isError = false) {
+        messageDiv.textContent = text;
+        messageDiv.classList.remove("hidden");
+        messageDiv.classList.toggle("bg-red-100", isError);
+        messageDiv.classList.toggle("text-red-700", isError);
+        messageDiv.classList.toggle("bg-green-100", !isError);
+        messageDiv.classList.toggle("text-green-700", !isError);
+        setTimeout(() => messageDiv.classList.add("hidden"), 3000);
+      }
+
+      // Fetch Posts
+      async function fetchPosts() {
+        try {
+          loading.classList.remove("hidden");
+          const response = await axios.get("http://localhost:5000/api/posts", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          postsList.innerHTML = "";
+          if (response.data.length === 0) {
+            postsList.innerHTML =
+              '<p class="text-gray-500 col-span-full text-center">No posts available.</p>';
+          } else {
+            response.data.forEach((post) => {
+              const div = document.createElement("div");
+              div.className = "post-card bg-white p-6 rounded-xl shadow-md";
+              div.innerHTML = `
+                <img src="https://source.unsplash.com/800x200/?blog,${
+                  post.title
+                }" alt="${
+                post.title
+              }" class="w-full h-48 object-cover rounded-lg mb-4">
+                <h3 class="text-xl font-semibold text-gray-800">${
+                  post.title
+                }</h3>
+                <p class="text-gray-600 mt-2 line-clamp-3">${post.content}</p>
+                <p class="text-sm text-gray-500 mt-2">By ${
+                  post.author
+                } on ${new Date(post.createdAt).toLocaleDateString()}</p>
+                <div class="mt-4 flex space-x-4">
+                  <button onclick="editPost('${
+                    post._id
+                  }')" class="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                  <button onclick="deletePost('${
+                    post._id
+                  }')" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+                </div>
+              `;
+              postsList.appendChild(div);
+            });
+          }
+          showPage("posts");
+        } catch (error) {
+          showMessage(
+            "Error fetching posts: " +
+              (error.response?.data?.message || error.message),
+            true
+          );
+          if (error.response?.status === 401) {
+            logout();
+          }
+        } finally {
+          loading.classList.add("hidden");
+        }
+      }
+
+      // Register
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const username = document.getElementById("register-username").value;
+          const password = document.getElementById("register-password").value;
+          try {
+            const response = await axios.post(
+              "http://localhost:5000/api/auth/register",
+              {
+                username,
+                password,
+              }
+            );
+            token = response.data.token;
+            localStorage.setItem("token", token);
+            showMessage("Registration successful!");
+            fetchPosts();
+          } catch (error) {
+            showMessage(
+              "Error registering: " +
+                (error.response?.data?.message || error.message),
+              true
+            );
+          }
+        });
+
+      // Login
+      document
+        .getElementById("login-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const username = document.getElementById("login-username").value;
+          const password = document.getElementById("login-password").value;
+          try {
+            const response = await axios.post(
+              "http://localhost:5000/api/auth/login",
+              {
+                username,
+                password,
+              }
+            );
+            token = response.data.token;
+            localStorage.setItem("token", token);
+            showMessage("Login successful!");
+            fetchPosts();
+          } catch (error) {
+            showMessage(
+              "Error logging in: " +
+                (error.response?.data?.message || error.message),
+              true
+            );
+          }
+        });
+
+      // Logout
+      nav.logout.addEventListener("click", () => {
+        token = "";
+        localStorage.removeItem("token");
+        postsList.innerHTML = "";
+        showPage("login");
+      });
+
+      // Navigation
+      nav.login.addEventListener("click", () => showPage("login"));
+      nav.register.addEventListener("click", () => showPage("register"));
+      nav.posts.addEventListener("click", () => fetchPosts());
+      nav.create.addEventListener("click", () => {
+        currentPost = null;
+        postFormTitle.textContent = "Create New Post";
+        postForm.reset();
+        showPage("postForm");
+      });
+
+      // Edit Post
+      window.editPost = async (id) => {
+        try {
+          const response = await axios.get(
+            `http://localhost:5000/api/posts/${id}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          currentPost = response.data;
+          postFormTitle.textContent = "Edit Post";
+          postTitle.value = currentPost.title;
+          postContent.value = currentPost.content;
+          postAuthor.value = currentPost.author;
+          showPage("postForm");
+        } catch (error) {
+          showMessage(
+            "Error fetching post: " +
+              (error.response?.data?.message || error.message),
+            true
+          );
+        }
+      };
+
+      // Delete Post
+      window.deletePost = async (id) => {
+        try {
+          await axios.delete(`http://localhost:5000/api/posts/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          showMessage("Post deleted successfully!");
+          fetchPosts();
+        } catch (error) {
+          showMessage(
+            "Error deleting post: " +
+              (error.response?.data?.message || error.message),
+            true
+          );
+        }
+      };
+
+      // Save Post (Create/Edit)
+      postForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = postTitle.value;
+        const content = postContent.value;
+        const author = postAuthor.value;
+        try {
+          const url = currentPost
+            ? `http://localhost:5000/api/posts/${currentPost._id}`
+            : "http://localhost:5000/api/posts";
+          const method = currentPost ? "put" : "post";
+          await axios({
+            method,
+            url,
+            data: { title, content, author },
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          showMessage(
+            currentPost
+              ? "Post updated successfully!"
+              : "Post created successfully!"
+          );
+          fetchPosts();
+        } catch (error) {
+          showMessage(
+            "Error saving post: " +
+              (error.response?.data?.message || error.message),
+            true
+          );
+        }
+      });
+
+      // Initial Load
+      if (token) {
+        fetchPosts();
+      } else {
+        showPage("login");
+      }
+    </script>
+    <!-- Font Awesome for icons -->
+    <script
+      src="https://kit.fontawesome.com/a076d05399.js"
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>

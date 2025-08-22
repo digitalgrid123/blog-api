@@ -7,19 +7,24 @@ const {
   updatePost,
   deletePost,
 } = require("../controllers/postControllers");
+const auth = require("../middleware/auth");
 
 const router = express.Router();
 
 const postValidation = [
-  check("title").notEmpty().withMessage("Title is required").trim,
-  check("content").notEmpty().withMessage("Content is required").trim(),
-  check("author").notEmpty().withMessage("Author is required").trim(),
+  check("title").notEmpty().withMessage("Title is required").trim().escape(),
+  check("content")
+    .notEmpty()
+    .withMessage("Content is required")
+    .trim()
+    .escape(),
+  check("author").notEmpty().withMessage("Author is required").trim().escape(),
 ];
 
-router.get("/", getPosts);
-router.get("/:id", getPost);
-router.post("/", postValidation, createPost);
-router.put("/:id", postValidation, updatePost);
-router.delete("/:id", deletePost);
+router.get("/", auth, getPosts);
+router.get("/:id", auth, getPost);
+router.post("/", auth, postValidation, createPost);
+router.put("/:id", auth, postValidation, updatePost);
+router.delete("/:id", auth, deletePost);
 
 module.exports = router;
